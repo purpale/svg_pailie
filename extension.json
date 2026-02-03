@@ -1,0 +1,51 @@
+{
+	"name": "svg-pailie",
+	"uuid": "c2f7a3e4844948d2be76d55041b07792",
+	"displayName": "PCB灯牌生成器",
+	"description": "在立创EDA里编辑PCB时，可根据svg排列元器件。初衷是排列二级管之类的制成文字灯牌，也可以通过自制svg来生成其他元器件的排列。",
+	"version": "1.1.0",
+	"publisher": "啾飒",
+	"engines": {
+		"eda": "^3.2.69"
+	},
+	"license": "Apache-2.0",
+	"repository": {
+		"type": "github",
+		"url": "https://github.com/purpale/svg_pailie"
+	},
+	"categories": "PCB",
+	"keywords": [
+		"元件",
+		"形状排版",
+		"自动化",
+		"灯牌"
+	],
+	"images": {
+		"logo": "./images/logo.png"
+	},
+	"homepage": "https://github.com/purpale",
+	"bugs": "https://github.com/purpale/svg_pailie/issues",
+	"activationEvents": {},
+	"entry": "./dist/index",
+	"dependentExtensions": {},
+	"headerMenus": {
+		"pcb": [
+			{
+				"id": "API SDK",
+				"title": "PCB灯牌生成器",
+				"menuItems": [
+					{
+						"id": "svgtuxing",
+						"title": "svg图形",
+						"registerFn": "svgtuxing"
+					},
+					{
+						"id": "About",
+						"title": "About...",
+						"registerFn": "about"
+					}
+				]
+			}
+		]
+	}
+}

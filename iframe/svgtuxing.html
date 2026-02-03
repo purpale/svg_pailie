@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <title>PCB灯牌生成器</title>
+    <style>
+        /* CSS变量定义 - 支持亮色和暗色主题[1](@ref)[4](@ref) */
+        :root {
+            /* 亮色主题变量 */
+            --primary-bg: #f5f7fa;
+            --container-bg: #ffffff;
+            --text-primary: #2c3e50;
+            --text-secondary: #7f8c8d;
+            --accent-color: #3498db;
+            --accent-hover: #2980b9;
+            --success-color: #4CAF50;
+            --success-hover: #45a049;
+            --danger-color: #f44336;
+            --danger-hover: #da190b;
+            --border-color: #D7DBDD;
+            --shadow-color: rgba(0, 0, 0, 0.1);
+            --instructions-bg: #f8f9fa;
+            --button-bg: #3498db;
+            --button-text: #FFFFFF;
+            --stepper-button-bg: #3498db;
+            --stepper-button-hover: #2980b9;
+            --confirm-dialog-bg: #fff;
+            --overlay-bg: rgba(0, 0, 0, 0.5);
+            --input-bg: #ffffff;
+            --input-border: #D7DBDD;
+            --input-text: #2c3e50;
+        }
+
+        [data-theme="dark"] {
+            /* 暗色主题变量[1](@ref)[4](@ref) */
+            --primary-bg: #121212;
+            --container-bg: #1e1e1e;
+            --text-primary: #e4e6eb;
+            --text-secondary: #b0b3b8;
+            --accent-color: #64b5f6;
+            --accent-hover: #42a5f5;
+            --success-color: #81c784;
+            --success-hover: #66bb6a;
+            --danger-color: #f44336;
+            --danger-hover: #da190b;
+            --border-color: #424242;
+            --shadow-color: rgba(0, 0, 0, 0.3);
+            --instructions-bg: #2d2d2d;
+            --button-bg: #64b5f6;
+            --button-text: #121212;
+            --stepper-button-bg: #64b5f6;
+            --stepper-button-hover: #42a5f5;
+            --confirm-dialog-bg: #2d2d2d;
+            --overlay-bg: rgba(0, 0, 0, 0.7);
+            --input-bg: #2d2d2d;
+            --input-border: #424242;
+            --input-text: #e4e6eb;
+        }
+
+        /* 基础样式 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+            transition: background-color 0.3s, color 0.3s, border-color 0.3s, box-shadow 0.3s;
+        }
+        
+        body {
+            background-color: var(--primary-bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--text-primary);
+        }
+        
+        .container {
+            background-color: var(--container-bg);
+            border-radius: 12px;
+            box-shadow: 0 8px 24px var(--shadow-color);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            border: 1px solid var(--border-color);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            color: var(--text-primary);
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: var(--text-secondary);
+            font-size: 16px;
+            line-height: 1.5;
+        }
+        
+        /* 主题切换按钮 */
+        .theme-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: var(--accent-color);
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--button-text);
+            font-size: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            z-index: 100;
+        }
+        
+        .theme-toggle:hover {
+            background: var(--accent-hover);
+            transform: rotate(30deg);
+        }
+        
+        /* 步进器样式 */
+        .stepper-container {
+            margin-bottom: 30px;
+        }
+        
+        .stepper-label {
+            display: block;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 16px;
+        }
+        
+        .stepper-input {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+        
+        .stepper-button {
+            cursor: pointer;
+            padding: 12px 20px;
+            color: var(--button-text);
+            background-color: var(--stepper-button-bg);
+            font-size: 18px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+        
+        .stepper-button:hover {
+            background-color: var(--stepper-button-hover);
+            transform: translateY(-2px);
+        }
+        
+        .stepper-button:active {
+            transform: translateY(0);
+        }
+        
+        .stepper-button--minus {
+            border-top-right-radius: 0;
+            border-bottom-right-radius: 0;
+        }
+        
+        .stepper-button--plus {
+            border-top-left-radius: 0;
+            border-bottom-left-radius: 0;
+        }
+        
+        .stepper-input__input {
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            width: 120px;
+            text-align: center;
+            font-size: 18px;
+            color: var(--input-text);
+            background-color: var(--input-bg);
+            border-left: 0;
+            border-right: 0;
+            border-radius: 0;
+            box-shadow: none;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+        
+        .stepper-input__input:focus {
+            border-color: var(--accent-color);
+        }
+        
+        .stepper-info {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        
+        /* 确认按钮样式 */
+        .confirm-section {
+            text-align: center;
+            margin-top: 30px;
+        }
+        
+        .confirm-button {
+            background-color: var(--success-color);
+            border: none;
+            color: var(--button-text);
+            padding: 16px 40px;
+            text-align: center;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 18px;
+            margin: 4px 2px;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: background-color 0.3s ease, transform 0.3s ease;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+        }
+        
+        .confirm-button:hover {
+            background-color: var(--success-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(76, 175, 80, 0.4);
+        }
+        
+        .confirm-button:active {
+            transform: translateY(0);
+        }
+        
+        .confirm-info {
+            margin-top: 15px;
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        
+        /* 说明区域 */
+        .instructions {
+            background-color: var(--instructions-bg);
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 30px;
+            border-left: 4px solid var(--accent-color);
+        }
+        
+        .instructions h3 {
+            color: var(--text-primary);
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+        
+        .instructions ul {
+            list-style-type: none;
+            padding-left: 0;
+        }
+        
+        .instructions li {
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+            padding-left: 20px;
+            position: relative;
+        }
+        
+        .instructions li:before {
+            content: "•";
+            color: var(--accent-color);
+            font-weight: bold;
+            position: absolute;
+            left: 0;
+        }
+        
+        /* 自定义确认窗口样式 */
+        .custom-confirm {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--overlay-bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+            z-index: 1000;
+        }
+        
+        .custom-confirm.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .confirm-dialog {
+            background: var(--confirm-dialog-bg);
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 20px var(--shadow-color);
+            max-width: 400px;
+            width: 90%;
+            transform: translateY(-20px);
+            transition: transform 0.3s;
+            border: 1px solid var(--border-color);
+        }
+        
+        .custom-confirm.active .confirm-dialog {
+            transform: translateY(0);
+        }
+        
+        .confirm-dialog h2 {
+            color: var(--text-primary);
+            margin-bottom: 15px;
+        }
+        
+        .confirm-dialog p {
+            color: var(--text-secondary);
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+        
+        .dialog-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+        
+        .dialog-button {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .dialog-button-yes {
+            background-color: var(--success-color);
+            color: var(--button-text);
+        }
+        
+        .dialog-button-yes:hover {
+            background-color: var(--success-hover);
+        }
+        
+        .dialog-button-no {
+            background-color: var(--danger-color);
+            color: white;
+        }
+        
+        .dialog-button-no:hover {
+            background-color: var(--danger-hover);
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 600px) {
+            .container {
+                padding: 25px;
+            }
+            
+            .stepper-button {
+                padding: 10px 16px;
+                font-size: 16px;
+            }
+            
+            .stepper-input__input {
+                width: 100px;
+                font-size: 16px;
+            }
+            
+            .confirm-button {
+                padding: 14px 30px;
+                font-size: 16px;
+            }
+            
+            .theme-toggle {
+                width: 40px;
+                height: 40px;
+                font-size: 16px;
+                top: 10px;
+                right: 10px;
+            }
+        }
+        
+        /* 系统偏好适配[2](@ref)[6](@ref) */
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme]) {
+                --primary-bg: #121212;
+                --container-bg: #1e1e1e;
+                --text-primary: #e4e6eb;
+                --text-secondary: #b0b3b8;
+            }
+        }
+        
+        @media (prefers-color-scheme: light) {
+            :root:not([data-theme]) {
+                --primary-bg: #f5f7fa;
+                --container-bg: #ffffff;
+                --text-primary: #2c3e50;
+                --text-secondary: #7f8c8d;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 主题切换按钮 -->
+    <button class="theme-toggle" id="themeToggle" title="切换主题">
+        <span id="themeIcon">🌙</span>
+    </button>
+    
+    <div class="container">
+        <div class="header">
+            <h1>PCB灯牌生成器</h1>
+            <p>使用步进器调整数值，要准备好svg文件！</p>
+        </div>
+        
+        <div class="stepper-container">
+            <label class="stepper-label">调整数值（步长：0.01）</label>
+            <div class="stepper-input">
+                <button class="stepper-button stepper-button--minus" id="minusBtn">-</button>
+                <input type="number" class="stepper-input__input" id="numberInput" 
+                       value="1.00" step="0.01" min="0" max="10000">
+                <button class="stepper-button stepper-button--plus" id="plusBtn">+</button>
+            </div>
+            <div class="stepper-info">
+                当前步长：0.01 | 范围：0.00 - 10000.00
+            </div>
+        </div>
+        
+        <div class="confirm-section">
+            <button class="confirm-button" id="confirmBtn">确认并上传svg</button>
+        </div>
+        
+        <div class="instructions">
+            <h3>使用说明</h3>
+            <ul>
+                <li>！！！选中你需要排列成svg样式的元件！！！</li>
+                <li>您也可以直接在输入框中输入数值，支持两位小数</li>
+                <li>数值范围限制在0.00到10000.00之间</li>
+            </ul>
+        </div>
+    </div>
+    
+<script type="text/javascript" src="/iframe/js/zhijie.js"></script>
+    
+    <script>
+        // DOM元素获取
+        const numberInput = document.getElementById('numberInput');
+        const minusBtn = document.getElementById('minusBtn');
+        const plusBtn = document.getElementById('plusBtn');
+        const confirmBtn = document.getElementById('confirmBtn');
+        const dialogYes = document.getElementById('dialogYes');
+        const dialogNo = document.getElementById('dialogNo');
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        const htmlElement = document.documentElement;
+        
+        // 当前数值
+        let currentValue = parseFloat(numberInput.value);
+        
+        // 主题管理[1](@ref)[2](@ref)
+        async function initTheme() {
+			// 获取当前主题
+			const theme = await eda.sys_Window.getCurrentTheme();
+			console.log(theme); // "light" 或 "dark"
+
+			let initialTheme = 'dark';
+			// 根据主题执行不同逻辑
+			if (theme === "dark") {
+				// 深色模式逻辑
+				eda.sys_ToastMessage.showMessage('深色', 2);
+				initialTheme = 'dark';
+			} else {
+				// 浅色模式逻辑
+				eda.sys_ToastMessage.showMessage('浅色', 2);
+				initialTheme = 'light';
+			}
+
+            // 应用主题
+            htmlElement.setAttribute('data-theme', initialTheme);
+            updateThemeIcon(initialTheme);
+        }
+        
+        function toggleTheme() {
+            const currentTheme = htmlElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            // 切换主题[1](@ref)
+            htmlElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon(newTheme);
+            
+            console.log(`主题已切换为：${newTheme}`);
+        }
+        
+        function updateThemeIcon(theme) {
+            themeIcon.textContent = theme === 'dark' ? '🌙' : '☀️';
+            themeToggle.title = theme === 'dark' ? '切换到亮色主题' : '切换到暗色主题';
+        }
+        
+        // 步进器功能实现
+        function updateValue(newValue) {
+            // 确保数值在范围内
+            newValue = Math.max(0, Math.min(10000, newValue));
+            
+            // 保留两位小数
+            newValue = Math.round(newValue * 10000) / 10000;
+            
+            // 更新输入框
+            numberInput.value = newValue.toFixed(2);
+            currentValue = newValue;
+            
+            // 更新确认对话框中的显示值
+            // confirmValue.textContent = newValue.toFixed(2);
+            
+            // 触发change事件
+            numberInput.dispatchEvent(new Event('change'));
+        }
+        
+        // 减少按钮点击事件
+        minusBtn.addEventListener('click', function() {
+            updateValue(currentValue - 0.01);
+        });
+        
+        // 增加按钮点击事件
+        plusBtn.addEventListener('click', function() {
+            updateValue(currentValue + 0.01);
+        });
+        
+        // 输入框change事件监听
+        numberInput.addEventListener('change', function() {
+            let value = parseFloat(this.value);
+            
+            // 验证输入
+            if (isNaN(value)) {
+                value = 0;
+            }
+            
+            // 确保数值在范围内并符合步长
+            value = Math.max(0, Math.min(10000, value));
+            value = Math.round(value * 10000) / 10000;
+            
+            this.value = value.toFixed(2);
+            currentValue = value;
+            // confirmValue.textContent = value.toFixed(2);
+            
+            console.log('数值已更新为：', value.toFixed(2));
+        });
+        
+        // 输入框input事件监听（实时验证）
+        numberInput.addEventListener('input', function() {
+            let value = this.value;
+            
+            // 允许空值输入
+            if (value === '') return;
+            
+            // 验证是否为有效数字
+            if (!/^-?\d*\.?\d*$/.test(value)) {
+                this.value = currentValue.toFixed(2);
+            }
+        });
+        
+        // 确认按钮点击事件
+        confirmBtn.addEventListener('click', function() {
+            // 显示自定义确认窗口
+            arrange_from_svg(parseFloat(parseFloat(numberInput.value)));
+        });
+        
+
+        
+        // 主题切换事件
+        themeToggle.addEventListener('click', toggleTheme);
+        
+        // 初始化
+        initTheme();
+    </script>
+</body>
+</html>
